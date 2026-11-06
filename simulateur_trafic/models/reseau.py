@@ -13,6 +13,12 @@ from typing import Dict, List, Any
 
 from .route import Route
 from .vehicule import Vehicule
+from exceptions import (
+    ConfigurationInvalideError,
+    ParametreInvalideError,
+    RoutePleineError,
+    VehiculeDejaPresentError,
+)
 
 
 class ReseauRoutier:
@@ -60,19 +66,47 @@ class ReseauRoutier:
         if not fichier.is_file():
             raise FileNotFoundError(f"Fichier de configuration introuvable : {chemin}")
 
+        config = {}
         with open(fichier, "r", encoding="utf-8") as f:
-            config = json.load(f)
+            # TP3 partie 2 : un JSON corrompu doit lever une erreur métier claire
+            try:
+                config = json.load(f)
+            except json.JSONDecodeError as exc:
+                raise ConfigurationInvalideError(
+                    f"Fichier de configuration invalide ({chemin}) : JSON corrompu "
+                    f"(ligne {exc.lineno}, colonne {exc.colno}) : {exc.msg}"
+                ) from exc
 
-        for r in config.get("routes", []):
-            self.routes[r["nom"]] = Route(
-                nom=r["nom"],
-                longueur=r["longueur"],
-                limite_vitesse=r["limite_vitesse"],
-                capacite=r.get("capacite", 20),
-            )
+        # TP3 partie 2 : clés obligatoires manquantes -> erreur métier explicite
+        try:
+            routes_config = config["routes"]
+        except (KeyError, TypeError) as exc:
+            raise ConfigurationInvalideError(
+                f"Fichier de configuration invalide ({chemin}) : clé 'routes' manquante ou mal formée."
+            ) from exc
+
+        for r in routes_config:
+            try:
+                self.routes[r["nom"]] = Route(
+                    nom=r["nom"],
+                    longueur=r["longueur"],
+                    limite_vitesse=r["limite_vitesse"],
+                    capacite=r.get("capacite", 20),
+                )
+            except (KeyError, TypeError) as exc:
+                raise ConfigurationInvalideError(
+                    f"Fichier de configuration invalide ({chemin}) : définition de route "
+                    f"mal formée : {r!r} ({exc})"
+                ) from exc
 
         for inter in config.get("intersections", []):
-            self.intersections[inter["id"]] = inter["routes_connectees"]
+            try:
+                self.intersections[inter["id"]] = inter["routes_connectees"]
+            except (KeyError, TypeError) as exc:
+                raise ConfigurationInvalideError(
+                    f"Fichier de configuration invalide ({chemin}) : définition "
+                    f"d'intersection mal formée : {inter!r} ({exc})"
+                ) from exc
 
         params = config.get("parametres_simulation", {})
         self.seuil_congestion = params.get("seuil_congestion", 0.7)
@@ -94,9 +128,13 @@ class ReseauRoutier:
             ValueError: Si n est négatif ou si vitesse_min est négative.
         """
         if n < 0:
-            raise ValueError("Le nombre de véhicules ne peut pas être négatif.")
+            raise ParametreInvalideError(
+                "Le nombre de véhicules ne peut pas être négatif."
+            )
         if vitesse_min < 0:
-            raise ValueError("La vitesse minimale ne peut pas être négative.")
+            raise ParametreInvalideError(
+                "La vitesse minimale ne peut pas être négative."
+            )
 
         if not self.routes:
             return
@@ -138,7 +176,14 @@ class ReseauRoutier:
                 vitesse=random.uniform(vitesse_min, route.limite_vitesse),
                 route_actuelle=route,
             )
-            route.ajouter_vehicule(v)
+            # TP3 partie 2 : si la route est pleine (RoutePleineError) ou que le
+            # véhicule est déjà posé (VehiculeDejaPresentError), on passe
+            # simplement au véhicule suivant sans faire planter le chargement.
+            try:
+                route.ajouter_vehicule(v)
+            except (RoutePleineError, VehiculeDejaPresentError):
+                positions_par_route[route.nom].pop()  # retirer la position réservée
+                continue
             self.vehicules.append(v)
 
     def routes_connectees(self, nom_route: str) -> List[str]:
@@ -181,9 +226,18 @@ class ReseauRoutier:
             if v.position < v.route_actuelle.longueur:
                 continue
             connectees = self.routes_connectees(v.route_actuelle.nom)
-            if connectees:
-                nouvelle = random.choice(connectees)
-                v.changer_de_route(self.routes[nouvelle], position=0.0)
+            eligibles = [self.routes[nom] for nom in connectees if nom in self.routes]
+            if eligibles:
+                # TP3 partie 2 : si une route candidate est pleine, on essaie
+                # les suivantes ; le véhicule ne doit jamais faire planter la
+                # simulation. S'il ne peut aller nulle part, il reste en fin de route.
+                random.shuffle(eligibles)
+                for nouvelle in eligibles:
+                    try:
+                        v.changer_de_route(nouvelle, position=0.0)
+                        break
+                    except RoutePleineError:
+                        continue
             else:
                 v.route_actuelle.retirer_vehicule(v)
 
@@ -197,7 +251,7 @@ class ReseauRoutier:
             ValueError: Si `delta_t` est négatif.
         """
         if delta_t < 0:
-            raise ValueError("L'intervalle delta_t ne peut pas être négatif.")
+            raise ParametreInvalideError("L'intervalle delta_t ne peut pas être négatif.")
 
         for route in self.routes.values():
             route.mettre_a_jour_vehicules(delta_t)

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "simulateur-trafic"
-version = "0.1.0"
+version = "0.2.0"
 description = "Simulateur de trafic routier et analyse de congestion"
 readme = "README.md"
 requires-python = ">=3.8"
@@ -12,7 +12,33 @@ dependencies = [
     "matplotlib>=3.5.0",
 ]
 
+[project.optional-dependencies]
+# Dépendances de développement / tests (TP3)
+dev = [
+    "pytest>=7.0.0",
+    "pytest-cov>=4.0.0",
+]
+# Dépendances d'optimisation (TP3, partie 3) - optionnelles :
+# le code fonctionne sans elles (fallback pure Python)
+perf = [
+    "numba>=0.59",
+    "cython>=3.0",
+]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "-v"
+
+[tool.coverage.run]
+source = ["models", "core", "out", "exceptions"]
+omit = ["tests/*"]
+
+[tool.coverage.report]
+show_missing = true
+precision = 1
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]

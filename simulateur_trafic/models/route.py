@@ -8,6 +8,14 @@ et gère les véhicules qui y circulent.
 from __future__ import annotations
 from typing import List, TYPE_CHECKING
 
+from exceptions import (
+    CapaciteInvalideError,
+    ParametreInvalideError,
+    RoutePleineError,
+    VehiculeDejaPresentError,
+    VehiculeInvalideError,
+)
+
 if TYPE_CHECKING:
     from .vehicule import Vehicule
 
@@ -80,7 +88,9 @@ class Route:
         if limite_vitesse <= 0:
             raise ValueError("La limite de vitesse doit être strictement positive.")
         if capacite <= 0:
-            raise ValueError("La capacité de la route doit être strictement positive.")
+            raise CapaciteInvalideError(
+                "La capacité de la route doit être strictement positive."
+            )
 
         self.nom = nom.strip()
         self.longueur = float(longueur)
@@ -99,6 +109,8 @@ class Route:
 
         Raises:
             TypeError: Si l'objet passé n'est pas fourni (None).
+            VehiculeDejaPresentError: Si le véhicule est déjà présent sur la route (TP3).
+            RoutePleineError: Si la route a atteint sa capacité maximale (TP3).
 
         Examples:
             >>> from models.vehicule import Vehicule
@@ -111,15 +123,29 @@ class Route:
             50.0
             >>> v.route_actuelle.nom
             'R1'
+            >>> from exceptions import VehiculeDejaPresentError
+            >>> r.ajouter_vehicule(v)
+            Traceback (most recent call last):
+                ...
+            VehiculeDejaPresentError: Le véhicule V1 est déjà présent sur la route R1.
         """
         if vehicule is None:
             raise TypeError("Le véhicule ne peut pas être None.")
 
-        if vehicule not in self.vehicules:
-            self.vehicules.append(vehicule)
-            vehicule.route_actuelle = self
-            if vehicule.vitesse > self.limite_vitesse:
-                vehicule.vitesse = self.limite_vitesse
+        if vehicule in self.vehicules:
+            raise VehiculeDejaPresentError(
+                f"Le véhicule {vehicule.identifiant} est déjà présent sur la route {self.nom}."
+            )
+        if len(self.vehicules) >= self.capacite:
+            raise RoutePleineError(
+                f"La route {self.nom} est pleine ({self.capacite} véhicules) : "
+                f"impossible d'ajouter {vehicule.identifiant}."
+            )
+
+        self.vehicules.append(vehicule)
+        vehicule.route_actuelle = self
+        if vehicule.vitesse > self.limite_vitesse:
+            vehicule.vitesse = self.limite_vitesse
 
     def retirer_vehicule(self, vehicule: "Vehicule") -> None:
         """Retire un véhicule de la route s'il y est présent.
@@ -167,7 +193,9 @@ class Route:
             ValueError: L'intervalle de temps delta_t ne peut pas être négatif.
         """
         if delta_t < 0:
-            raise ValueError("L'intervalle de temps delta_t ne peut pas être négatif.")
+            raise ParametreInvalideError(
+                "L'intervalle de temps delta_t ne peut pas être négatif."
+            )
 
         # Ralentissement simple si congestion
         taux = self.taux_occupation()
@@ -226,7 +254,9 @@ class Route:
             ValueError: Le seuil de congestion doit être compris entre 0.0 et 1.0.
         """
         if not (0.0 <= seuil <= 1.0):
-            raise ValueError("Le seuil de congestion doit être compris entre 0.0 et 1.0.")
+            raise ParametreInvalideError(
+                "Le seuil de congestion doit être compris entre 0.0 et 1.0."
+            )
         return self.taux_occupation() >= seuil
 
     def vitesse_moyenne(self) -> float:
