@@ -1,33 +1,36 @@
 {
   "vitesses_moyennes": {
-    "Route_A": 36.8,
-    "Route_B": 42.5
+    "Route_A": 33.0,
+    "Route_B": 20.8
   },
-  "zones_congestion": {},
+  "zones_congestion": {
+    "Route_A": 0.5,
+    "Route_B": 0.2
+  },
   "temps_parcours": {
     "V-001": {
       "temps_min": 3.33,
-      "distance_km": 1.21,
-      "vitesse_moy_kmh": 21.8
+      "distance_km": 1.32,
+      "vitesse_moy_kmh": 23.8
     },
     "V-002": {
       "temps_min": 3.33,
-      "distance_km": 2.38,
-      "vitesse_moy_kmh": 42.8
+      "distance_km": 1.57,
+      "vitesse_moy_kmh": 28.2
     },
     "V-003": {
       "temps_min": 3.33,
-      "distance_km": 2.28,
-      "vitesse_moy_kmh": 41.1
+      "distance_km": 1.27,
+      "vitesse_moy_kmh": 22.8
     },
     "V-004": {
       "temps_min": 3.33,
-      "distance_km": 2.72,
-      "vitesse_moy_kmh": 48.9
+      "distance_km": 1.37,
+      "vitesse_moy_kmh": 24.6
     }
   },
   "resume": {
-    "distance_totale_km": 8.59,
+    "distance_totale_km": 5.52,
     "temps_moyen_min": 3.33,
     "nb_vehicules": 4
   }
