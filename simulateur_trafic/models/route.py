@@ -8,6 +8,14 @@ et gère les véhicules qui y circulent.
 from __future__ import annotations
 from typing import List, TYPE_CHECKING
 
+from exceptions import (
+    CapaciteInvalideError,
+    ParametreInvalideError,
+    RoutePleineError,
+    VehiculeDejaPresentError,
+    VehiculeInvalideError,
+)
+
 if TYPE_CHECKING:
     from .vehicule import Vehicule
 
@@ -80,7 +88,9 @@ class Route:
         if limite_vitesse <= 0:
             raise ValueError("La limite de vitesse doit être strictement positive.")
         if capacite <= 0:
-            raise ValueError("La capacité de la route doit être strictement positive.")
+            raise CapaciteInvalideError(
+                "La capacité de la route doit être strictement positive."
+            )
 
         self.nom = nom.strip()
         self.longueur = float(longueur)
@@ -99,6 +109,8 @@ class Route:
 
         Raises:
             TypeError: Si l'objet passé n'est pas fourni (None).
+            VehiculeDejaPresentError: Si le véhicule est déjà présent sur la route (TP3).
+            RoutePleineError: Si la route a atteint sa capacité maximale (TP3).
 
         Examples:
             >>> from models.vehicule import Vehicule
@@ -111,15 +123,29 @@ class Route:
             50.0
             >>> v.route_actuelle.nom
             'R1'
+            >>> from exceptions import VehiculeDejaPresentError
+            >>> r.ajouter_vehicule(v)
+            Traceback (most recent call last):
+                ...
+            VehiculeDejaPresentError: Le véhicule V1 est déjà présent sur la route R1.
         """
         if vehicule is None:
             raise TypeError("Le véhicule ne peut pas être None.")
 
-        if vehicule not in self.vehicules:
-            self.vehicules.append(vehicule)
-            vehicule.route_actuelle = self
-            if vehicule.vitesse > self.limite_vitesse:
-                vehicule.vitesse = self.limite_vitesse
+        if vehicule in self.vehicules:
+            raise VehiculeDejaPresentError(
+                f"Le véhicule {vehicule.identifiant} est déjà présent sur la route {self.nom}."
+            )
+        if len(self.vehicules) >= self.capacite:
+            raise RoutePleineError(
+                f"La route {self.nom} est pleine ({self.capacite} véhicules) : "
+                f"impossible d'ajouter {vehicule.identifiant}."
+            )
+
+        self.vehicules.append(vehicule)
+        vehicule.route_actuelle = self
+        if vehicule.vitesse > self.limite_vitesse:
+            vehicule.vitesse = self.limite_vitesse
 
     def retirer_vehicule(self, vehicule: "Vehicule") -> None:
         """Retire un véhicule de la route s'il y est présent.
@@ -167,17 +193,52 @@ class Route:
             ValueError: L'intervalle de temps delta_t ne peut pas être négatif.
         """
         if delta_t < 0:
-            raise ValueError("L'intervalle de temps delta_t ne peut pas être négatif.")
+            raise ParametreInvalideError(
+                "L'intervalle de temps delta_t ne peut pas être négatif."
+            )
 
         # Ralentissement simple si congestion
         taux = self.taux_occupation()
         facteur = 0.5 if taux >= 0.7 else 1.0
+
+        # TP3 partie 3 : chemin rapide vectorisé (Cython / Numba) au-delà d'un
+        # seuil de véhicules (identique numériquement, fallback au moindre souci)
+        if len(self.vehicules) >= 64:
+            try:
+                self._mettre_a_jour_vectorise(delta_t, facteur)
+                return
+            except Exception:
+                pass  # faible perf backend absent/broken -> chemin classique
 
         for v in list(self.vehicules):
             vitesse_origine = v.vitesse
             v.vitesse = min(v.vitesse, self.limite_vitesse) * facteur
             v.avancer(delta_t)
             v.vitesse = vitesse_origine  # restaurer pour le prochain calcul
+
+    def _mettre_a_jour_vectorise(self, delta_t: float, facteur: float) -> None:
+        """Met à jour les véhicules via le noyau optimisé (core.perf, TP3).
+
+        Passage d'état route -> tableaux numpy -> noyau (Cython/Numba/Python pur),
+        puis réécriture des attributs des objets Vehicule. Résultats identiques
+        à la boucle classique. Import tardif pour éviter toute circularité.
+        """
+        from core.perf import calculer_deplacements
+
+        vehicules = list(self.vehicules)
+        if not vehicules:
+            return
+        vitesses = [min(v.vitesse, self.limite_vitesse) for v in vehicules]
+        positions = [v.position for v in vehicules]
+        longueurs = [self.longueur for v in vehicules]
+
+        nouvelles_positions, deplacements, _backend = calculer_deplacements(
+            vitesses, positions, longueurs, delta_t, facteur
+        )
+        for v, nouvelle, deplacement in zip(vehicules, nouvelles_positions, deplacements):
+            v.position = nouvelle
+            v.distance_parcourue += deplacement
+            v.temps_parcours += delta_t
 
     def taux_occupation(self) -> float:
         """Calcule le taux d'occupation de la route.
@@ -226,7 +287,9 @@ class Route:
             ValueError: Le seuil de congestion doit être compris entre 0.0 et 1.0.
         """
         if not (0.0 <= seuil <= 1.0):
-            raise ValueError("Le seuil de congestion doit être compris entre 0.0 et 1.0.")
+            raise ParametreInvalideError(
+                "Le seuil de congestion doit être compris entre 0.0 et 1.0."
+            )
         return self.taux_occupation() >= seuil
 
     def vitesse_moyenne(self) -> float:

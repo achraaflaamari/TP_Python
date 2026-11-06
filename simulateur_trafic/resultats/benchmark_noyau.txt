@@ -1,0 +1,14 @@
+==============================================================================
+Benchmark du noyau de déplacements (N = 200000 véhicules, 1 pas de temps)
+Backends disponibles : cython=True, numba=True, actif = cython
+==============================================================================
+
+  python :    108.288 ms | résultats identiques à python : True
+   numba :      6.966 ms | résultats identiques à python : True
+  cython :      1.051 ms | résultats identiques à python : True
+
+accélération python/python: ×1.0
+accélération python/numba: ×15.5
+accélération python/cython: ×103.1
+
+simulation 800 véhicules × 200 tours (backend actif) : 611.1 ms (chemin vectorisé actif: cython)

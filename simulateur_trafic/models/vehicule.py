@@ -8,6 +8,8 @@ from __future__ import annotations
 from typing import Optional, TYPE_CHECKING
 import uuid
 
+from exceptions import PositionInvalideError, VehiculeInvalideError, VitesseInvalideError
+
 if TYPE_CHECKING:
     from .route import Route
 
@@ -73,9 +75,13 @@ class Vehicule:
             ValueError: La vitesse d'un véhicule ne peut pas être négative.
         """
         if position < 0:
-            raise ValueError("La position d'un véhicule ne peut pas être négative.")
+            raise PositionInvalideError(
+                "La position d'un véhicule ne peut pas être négative."
+            )
         if vitesse < 0:
-            raise ValueError("La vitesse d'un véhicule ne peut pas être négative.")
+            raise VitesseInvalideError(
+                "La vitesse d'un véhicule ne peut pas être négative."
+            )
 
         self.identifiant = identifiant or f"V-{uuid.uuid4().hex[:6]}"
         self.position = float(position)
@@ -116,14 +122,23 @@ class Vehicule:
             ValueError: L'intervalle de temps delta_t ne peut pas être négatif.
         """
         if delta_t < 0:
-            raise ValueError("L'intervalle de temps delta_t ne peut pas être négatif.")
+            raise VehiculeInvalideError(
+                "L'intervalle de temps delta_t ne peut pas être négatif."
+            )
         if self.route_actuelle is None:
             return
-        deplacement = (self.vitesse / 3.6) * delta_t  # km/h -> m/s
+        deplacement = 0.0
+        # TP3 partie 2 : encadrement try/except de l'instruction critique
+        try:
+            deplacement = (self.vitesse / 3.6) * delta_t  # km/h -> m/s
+        except (TypeError, ZeroDivisionError) as exc:
+            raise VehiculeInvalideError(
+                f"Impossible de calculer le déplacement avec vitesse={self.vitesse}, delta_t={delta_t}."
+            ) from exc
         self.position += deplacement
         self.distance_parcourue += deplacement
         self.temps_parcours += delta_t
-        if self.position > self.route_actuelle.longueur:
+        if self.route_actuelle is not None and self.position > self.route_actuelle.longueur:
             self.position = self.route_actuelle.longueur
 
     def changer_de_route(self, nouvelle_route: "Route", position: float = 0.0) -> None:
@@ -141,7 +156,10 @@ class Vehicule:
 
         Raises:
             TypeError: Si `nouvelle_route` n'est pas renseignée (None).
-            ValueError: Si `position` est négative ou supérieure à la longueur de la nouvelle route.
+            PositionInvalideError: Si position négative ou supérieure à la longueur
+                de la nouvelle route.
+            RoutePleineError: Si la route de destination est pleine (TP3).
+                L'état antérieur du véhicule est alors restauré.
 
         Examples:
             >>> from models.route import Route
@@ -164,15 +182,28 @@ class Vehicule:
         if nouvelle_route is None:
             raise TypeError("La nouvelle route ne peut pas être None.")
         if position < 0 or position > nouvelle_route.longueur:
-            raise ValueError(
+            raise PositionInvalideError(
                 f"Position invalide ({position}m) pour une route de longueur {nouvelle_route.longueur}m."
             )
 
-        if self.route_actuelle is not None:
-            self.route_actuelle.retirer_vehicule(self)
+        ancienne_route = self.route_actuelle
+        position_ancienne = self.position
+        vitesse_avant = self.vitesse
+        if ancienne_route is not None:
+            ancienne_route.retirer_vehicule(self)
         self.route_actuelle = nouvelle_route
         self.position = float(position)
-        nouvelle_route.ajouter_vehicule(self)
+        # TP3 partie 2 : si l'ajout échoue (route pleine, véhicule déjà présent),
+        # on restaure l'état antérieur avant de propager l'exception.
+        try:
+            nouvelle_route.ajouter_vehicule(self)
+        except Exception as exc:
+            self.route_actuelle = ancienne_route
+            self.position = position_ancienne
+            self.vitesse = vitesse_avant
+            if ancienne_route is not None:
+                ancienne_route.ajouter_vehicule(self)
+            raise
         self.vitesse = min(self.vitesse, nouvelle_route.limite_vitesse)
 
     def __repr__(self) -> str:

@@ -11,6 +11,7 @@ from collections import defaultdict
 
 from models.reseau import ReseauRoutier
 from models.vehicule import Vehicule
+from exceptions import DonneesManquantesError, ParametreInvalideError
 
 
 class Analyseur:
@@ -39,15 +40,30 @@ class Analyseur:
             temps (float): Le temps courant de la simulation en secondes.
 
         Raises:
-            ValueError: Si `temps` est négatif.
+            ParametreInvalideError: Si `temps` est négatif.
+            DonneesManquantesError: Si le calcul d'un indicateur est impossible.
         """
         if temps < 0:
-            raise ValueError("Le temps de simulation ne peut pas être négatif.")
+            raise ParametreInvalideError("Le temps de simulation ne peut pas être négatif.")
 
         self.temps.append(temps)
         for nom, route in reseau.routes.items():
-            self.historique_vitesses[nom].append(route.vitesse_moyenne())
-            self.historique_occupation[nom].append(route.taux_occupation())
+            # TP3 partie 2 : instructions critiques encadrées (division / zéro,
+            # indicateur impossible à calculer)
+            try:
+                vitesse_moy = route.vitesse_moyenne()
+            except ZeroDivisionError as exc:
+                raise DonneesManquantesError(
+                    f"Division par zéro en calculant la vitesse moyenne de la route {nom}."
+                ) from exc
+            try:
+                occupation = route.taux_occupation()
+            except ZeroDivisionError as exc:
+                raise DonneesManquantesError(
+                    f"Division par zéro en calculant le taux d'occupation de la route {nom}."
+                ) from exc
+            self.historique_vitesses[nom].append(vitesse_moy)
+            self.historique_occupation[nom].append(occupation)
 
     def vitesses_moyennes(self) -> Dict[str, float]:
         """Calcule la vitesse moyenne historique pour chaque route enregistrée.
@@ -75,7 +91,9 @@ class Analyseur:
             ValueError: Si `seuil` n'est pas compris entre 0.0 et 1.0.
         """
         if not (0.0 <= seuil <= 1.0):
-            raise ValueError("Le seuil de congestion doit être compris entre 0.0 et 1.0.")
+            raise ParametreInvalideError(
+                "Le seuil de congestion doit être compris entre 0.0 et 1.0."
+            )
 
         result = {}
         for nom, occupations in self.historique_occupation.items():
@@ -94,18 +112,28 @@ class Analyseur:
         Returns:
             Dict[str, Dict[str, float]]: Dictionnaire indexé par identifiant de véhicule
             contenant le temps de trajet en minutes, la distance en km et la vitesse moyenne en km/h.
+
+        Raises:
+            DonneesManquantesError: Si un calcul statistique est impossible (division par zéro).
         """
-        return {
-            v.identifiant: {
+        # TP3 partie 2 : encadrement des divisions par zéro (données manquantes)
+        resultats: Dict[str, Dict[str, float]] = {}
+        for v in vehicules:
+            try:
+                temps_heures = v.temps_parcours / 3600
+                distance_km = v.distance_parcourue / 1000
+                vitesse_moy = (distance_km / temps_heures) if v.temps_parcours > 0 else 0.0
+            except ZeroDivisionError as exc:
+                raise DonneesManquantesError(
+                    f"Calcul de parcours impossible pour le véhicule {v.identifiant} "
+                    f"(temps de parcours nul ou données manquantes)."
+                ) from exc
+            resultats[v.identifiant] = {
                 "temps_min": round(v.temps_parcours / 60, 2),
-                "distance_km": round(v.distance_parcourue / 1000, 2),
-                "vitesse_moy_kmh": round(
-                    (v.distance_parcourue / 1000) / (v.temps_parcours / 3600)
-                    if v.temps_parcours > 0 else 0, 1
-                ),
+                "distance_km": round(distance_km, 2),
+                "vitesse_moy_kmh": round(vitesse_moy, 1),
             }
-            for v in vehicules
-        }
+        return resultats
 
     def statistiques(self, reseau: ReseauRoutier) -> Dict[str, Any]:
         """Génère un rapport synthétique complet des métriques de simulation.
@@ -118,17 +146,33 @@ class Analyseur:
 
         Returns:
             Dict[str, Any]: Dictionnaire hiérarchique regroupant toutes les statistiques.
+
+        Raises:
+            DonneesManquantesError: Si aucune donnée de simulation n'a été enregistrée.
         """
+        # TP3 partie 2 : donnée manquante explicite si rien n'a été enregistré
+        if len(self.temps) == 0:
+            raise DonneesManquantesError(
+                "Impossible de générer les statistiques : aucune donnée enregistrée "
+                "(enregistrer() n'a jamais été appelé)."
+            )
         parcours = self.temps_parcours(reseau.vehicules)
         distances = [v.distance_parcourue for v in reseau.vehicules]
         temps = [v.temps_parcours for v in reseau.vehicules]
+        # TP3 partie 2 : division par zéro encadrée pour la moyenne temporelle
+        try:
+            temps_moyen = sum(temps) / len(temps) if temps else 0
+        except ZeroDivisionError as exc:
+            raise DonneesManquantesError(
+                "Impossible de calculer le temps moyen : aucun véhicule sur le réseau."
+            ) from exc
         return {
             "vitesses_moyennes": {k: round(v, 1) for k, v in self.vitesses_moyennes().items()},
             "zones_congestion": self.zones_congestion(reseau.seuil_congestion),
             "temps_parcours": parcours,
             "resume": {
                 "distance_totale_km": round(sum(distances) / 1000, 2),
-                "temps_moyen_min": round(sum(temps) / len(temps) / 60, 2) if temps else 0,
+                "temps_moyen_min": round(temps_moyen / 60, 2),
                 "nb_vehicules": len(reseau.vehicules),
             },
         }

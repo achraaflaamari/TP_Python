@@ -5,6 +5,7 @@ conformément aux spécifications du TP2.
 """
 
 import pytest
+from exceptions import VehiculeDejaPresentError
 from models.route import Route
 from models.vehicule import Vehicule
 
@@ -139,12 +140,17 @@ def test_retirer_vehicule_non_present():
 
 
 def test_ajouter_vehicule_deja_present():
-    """Cas limite : ajouter un même véhicule deux fois ne doit pas créer de doublon."""
+    """Cas limite / TP3 : ajouter un même véhicule deux fois lève VehiculeDejaPresentError.
+
+    Contrat modifié en TP3 (partie 2) : l'ajout silencieux sans doublon est
+    remplacé par une exception métier explicite.
+    """
     route = Route(nom="R1", longueur=500.0, limite_vitesse=50.0)
     v = Vehicule("V1")
     route.ajouter_vehicule(v)
-    route.ajouter_vehicule(v)
-    assert len(route.vehicules) == 1
+    with pytest.raises(VehiculeDejaPresentError, match="est déjà présent"):
+        route.ajouter_vehicule(v)
+    assert len(route.vehicules) == 1  # invariant : pas de doublon
 
 
 # ============================================================================

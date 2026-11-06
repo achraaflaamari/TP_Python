@@ -13,6 +13,11 @@ from models.reseau import ReseauRoutier
 from core.analyseur import Analyseur
 from out.affichage import Afficheur
 from out.export import Exporteur
+from exceptions import (
+    ConfigurationInvalideError,
+    DonneesManquantesError,
+    ParametreInvalideError,
+)
 
 
 class Simulateur:
@@ -40,10 +45,24 @@ class Simulateur:
 
         Raises:
             FileNotFoundError: Si le fichier de configuration spécifié n'existe pas.
-            ValueError: Si la configuration contient des erreurs.
+            ConfigurationInvalideError: Si la configuration contient des erreurs.
         """
         self.reseau = ReseauRoutier()
-        self.reseau.charger_depuis_json(fichier_config)
+        # TP3 partie 2 : encadrement du chargement de configuration
+        try:
+            self.reseau.charger_depuis_json(fichier_config)
+        except FileNotFoundError:
+            raise  # conservé tel quel pour compatibilité TP2
+        except ConfigurationInvalideError:
+            raise  # déjà une erreur métier explicite
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ConfigurationInvalideError(
+                f"Configuration invalide ({fichier_config}) : {exc}"
+            ) from exc
+        except RuntimeError as exc:  # pragma: no cover - défense en profondeur
+            raise ConfigurationInvalideError(
+                f"Chargement impossible de la configuration ({fichier_config}) : {exc}"
+            ) from exc
         self.analyseur = Analyseur()
         self.afficheur = Afficheur()
         self.exporteur = Exporteur()
@@ -65,25 +84,46 @@ class Simulateur:
             Dict[str, Any]: Dictionnaire complet des statistiques générées par l'analyseur.
 
         Raises:
-            ValueError: Si `n_tours` ou `delta_t` sont inférieurs ou égaux à zéro.
+            ParametreInvalideError: Si `n_tours` ou `delta_t` sont inférieurs ou égaux à zéro.
+            DonneesManquantesError: Si les données à analyser sont absentes en fin de simulation.
         """
         if n_tours <= 0:
-            raise ValueError("Le nombre de tours n_tours doit être strictement positif.")
+            raise ParametreInvalideError(
+                "Le nombre de tours n_tours doit être strictement positif."
+            )
         if delta_t <= 0:
-            raise ValueError("Le pas de temps delta_t doit être strictement positif.")
+            raise ParametreInvalideError(
+                "Le pas de temps delta_t doit être strictement positif."
+            )
 
         print(f"\n=== Simulation : {n_tours} tours × {delta_t}s ===\n")
         temps = 0.0
 
         for tour in range(1, n_tours + 1):
-            self.reseau.mettre_a_jour(delta_t)
-            temps += delta_t
-            self.analyseur.enregistrer(self.reseau, temps)
+            # TP3 partie 2 : toute erreur métier pendant la boucle n'interrompt
+            # pas silencieusement la simulation ; elle est remontée avec du contexte.
+            try:
+                self.reseau.mettre_a_jour(delta_t)
+                temps += delta_t
+                self.analyseur.enregistrer(self.reseau, temps)
+            except ParametreInvalideError:
+                raise
+            except (ArithmeticError, AttributeError) as exc:
+                raise DonneesManquantesError(
+                    f"Données invalides pendant la simulation (tour {tour}, temps {temps}s) : {exc}"
+                ) from exc
 
             if tour % 10 == 0 or tour == n_tours:
                 self.afficheur.afficher_console(self.reseau, tour, n_tours, temps)
 
-        stats = self.analyseur.statistiques(self.reseau)
+        # TP3 partie 2 : les calculs statistiques sont des instructions critiques
+        try:
+            stats = self.analyseur.statistiques(self.reseau)
+        except ZeroDivisionError as exc:
+            raise DonneesManquantesError(
+                "Impossible de calculer les statistiques : division par zéro "
+                "(données de simulation manquantes ou vides)."
+            ) from exc
         self.afficheur.afficher_resume(stats)
         self.exporteur.exporter_json(stats)
         self.exporteur.exporter_csv(self.analyseur, stats)
