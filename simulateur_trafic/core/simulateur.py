@@ -1,0 +1,92 @@
+"""Module principal du simulateur de trafic.
+
+Ce module définit la classe Simulateur qui coordonne le chargement
+du réseau, l'exécution temporelle de la simulation, la collecte
+des indicateurs et la restitution des résultats.
+"""
+
+from __future__ import annotations
+from pathlib import Path
+from typing import Any, Dict
+
+from models.reseau import ReseauRoutier
+from core.analyseur import Analyseur
+from out.affichage import Afficheur
+from out.export import Exporteur
+
+
+class Simulateur:
+    """Moteur principal de simulation du trafic routier.
+
+    Cette classe pilote l'ensemble des composants :
+    - Évolution dynamique du réseau routier
+    - Analyse et collecte des indicateurs de performance (vitesses, congestions)
+    - Affichage console et génération des visualisations graphiques
+    - Export des résultats finaux (JSON, CSV)
+
+    Attributes:
+        reseau (ReseauRoutier): Le réseau routier simulé.
+        analyseur (Analyseur): Collecteur et agrégateur des métriques.
+        afficheur (Afficheur): Module de restitution graphique et console.
+        exporteur (Exporteur): Module de sérialisation des sorties.
+    """
+
+    def __init__(self, fichier_config: str | Path = "data/config_reseau.json") -> None:
+        """Initialise le simulateur à partir d'un fichier de configuration.
+
+        Args:
+            fichier_config (str | Path): Chemin vers le fichier JSON de topologie du réseau.
+                Par défaut "data/config_reseau.json".
+
+        Raises:
+            FileNotFoundError: Si le fichier de configuration spécifié n'existe pas.
+            ValueError: Si la configuration contient des erreurs.
+        """
+        self.reseau = ReseauRoutier()
+        self.reseau.charger_depuis_json(fichier_config)
+        self.analyseur = Analyseur()
+        self.afficheur = Afficheur()
+        self.exporteur = Exporteur()
+        print(f"[Simulateur] {self.reseau}")
+
+    def lancer_simulation(self, n_tours: int = 60, delta_t: float = 60.0) -> Dict[str, Any]:
+        """Exécute la boucle de simulation sur un nombre donné de pas de temps.
+
+        À chaque tour, l'état du réseau est mis à jour selon `delta_t`,
+        les métriques sont enregistrées par l'analyseur, et l'affichage
+        intermédiaire est produit périodiquement. En fin de simulation,
+        les statistiques sont calculées, affichées et exportées.
+
+        Args:
+            n_tours (int): Nombre de tours de simulation (doit être > 0). Par défaut 60.
+            delta_t (float): Durée en secondes de chaque pas de temps (doit être > 0). Par défaut 60.0.
+
+        Returns:
+            Dict[str, Any]: Dictionnaire complet des statistiques générées par l'analyseur.
+
+        Raises:
+            ValueError: Si `n_tours` ou `delta_t` sont inférieurs ou égaux à zéro.
+        """
+        if n_tours <= 0:
+            raise ValueError("Le nombre de tours n_tours doit être strictement positif.")
+        if delta_t <= 0:
+            raise ValueError("Le pas de temps delta_t doit être strictement positif.")
+
+        print(f"\n=== Simulation : {n_tours} tours × {delta_t}s ===\n")
+        temps = 0.0
+
+        for tour in range(1, n_tours + 1):
+            self.reseau.mettre_a_jour(delta_t)
+            temps += delta_t
+            self.analyseur.enregistrer(self.reseau, temps)
+
+            if tour % 10 == 0 or tour == n_tours:
+                self.afficheur.afficher_console(self.reseau, tour, n_tours, temps)
+
+        stats = self.analyseur.statistiques(self.reseau)
+        self.afficheur.afficher_resume(stats)
+        self.exporteur.exporter_json(stats)
+        self.exporteur.exporter_csv(self.analyseur, stats)
+        self.afficheur.generer_graphiques(self.analyseur)
+        return stats
+

@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Tests & coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment
+.venv/
+venv/
+
+# Cython build artifacts
+*.c
+*.so
+
+# Demo/profiling outputs (regenerables)
+profilage_*.prof

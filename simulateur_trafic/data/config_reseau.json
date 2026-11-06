@@ -1,0 +1,84 @@
+{
+  "routes": [
+    {
+      "nom": "Avenue_Habib_Bourguiba",
+      "longueur": 1500,
+      "limite_vitesse": 50,
+      "capacite": 25
+    },
+    {
+      "nom": "Autoroute_A1_Tunis_Sfax",
+      "longueur": 270000,
+      "limite_vitesse": 110,
+      "capacite": 40
+    },
+    {
+      "nom": "Route_GP1_Centre_Ville",
+      "longueur": 8000,
+      "limite_vitesse": 60,
+      "capacite": 20
+    },
+    {
+      "nom": "Boulevard_du_7_Novembre",
+      "longueur": 3500,
+      "limite_vitesse": 50,
+      "capacite": 22
+    },
+    {
+      "nom": "Rocade_Nord_Tunis",
+      "longueur": 12000,
+      "limite_vitesse": 80,
+      "capacite": 30
+    },
+    {
+      "nom": "Avenue_Mohamed_V",
+      "longueur": 2000,
+      "limite_vitesse": 40,
+      "capacite": 15
+    },
+    {
+      "nom": "Route_de_La_Marsa",
+      "longueur": 15000,
+      "limite_vitesse": 70,
+      "capacite": 18
+    },
+    {
+      "nom": "Autoroute_A3_Tunis_Oued_Zarga",
+      "longueur": 60000,
+      "limite_vitesse": 110,
+      "capacite": 35
+    }
+  ],
+  "intersections": [
+    {
+      "id": "Place_de_la_Victoire",
+      "routes_connectees": ["Avenue_Habib_Bourguiba", "Avenue_Mohamed_V", "Boulevard_du_7_Novembre"]
+    },
+    {
+      "id": "Echangeur_Charguia",
+      "routes_connectees": ["Rocade_Nord_Tunis", "Autoroute_A1_Tunis_Sfax", "Autoroute_A3_Tunis_Oued_Zarga"]
+    },
+    {
+      "id": "Carrefour_Bab_Souika",
+      "routes_connectees": ["Avenue_Habib_Bourguiba", "Route_GP1_Centre_Ville"]
+    },
+    {
+      "id": "Rond_Point_La_Marsa",
+      "routes_connectees": ["Route_de_La_Marsa", "Rocade_Nord_Tunis"]
+    },
+    {
+      "id": "Echangeur_Mornag",
+      "routes_connectees": ["Autoroute_A1_Tunis_Sfax", "Route_GP1_Centre_Ville"]
+    },
+    {
+      "id": "Place_Barcelone",
+      "routes_connectees": ["Boulevard_du_7_Novembre", "Avenue_Mohamed_V", "Route_de_La_Marsa"]
+    }
+  ],
+  "vehicules_initiaux": 25,
+  "parametres_simulation": {
+    "vitesse_min": 15,
+    "facteur_ralentissement": 0.65,
+    "seuil_congestion": 0.7
+  }
+}
