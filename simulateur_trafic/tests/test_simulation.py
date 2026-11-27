@@ -8,10 +8,10 @@ import json
 import pytest
 from pathlib import Path
 
-from core.simulateur import Simulateur
-from models.reseau import ReseauRoutier
-from models.route import Route
-from models.vehicule import Vehicule
+from al_traffic_simulator.core.simulateur import Simulateur
+from al_traffic_simulator.models.reseau import ReseauRoutier
+from al_traffic_simulator.models.route import Route
+from al_traffic_simulator.models.vehicule import Vehicule
 
 
 # Fixture pour créer un fichier de configuration réseau temporaire

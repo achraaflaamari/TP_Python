@@ -8,7 +8,7 @@ et gère les véhicules qui y circulent.
 from __future__ import annotations
 from typing import List, TYPE_CHECKING
 
-from exceptions import (
+from ..exceptions import (
     CapaciteInvalideError,
     ParametreInvalideError,
     RoutePleineError,
@@ -113,7 +113,7 @@ class Route:
             RoutePleineError: Si la route a atteint sa capacité maximale (TP3).
 
         Examples:
-            >>> from models.vehicule import Vehicule
+            >>> from al_traffic_simulator.models.vehicule import Vehicule
             >>> r = Route("R1", 1000.0, 50.0, 5)
             >>> v = Vehicule("V1", vitesse=70.0)
             >>> r.ajouter_vehicule(v)
@@ -123,7 +123,7 @@ class Route:
             50.0
             >>> v.route_actuelle.nom
             'R1'
-            >>> from exceptions import VehiculeDejaPresentError
+            >>> from al_traffic_simulator.exceptions import VehiculeDejaPresentError
             >>> r.ajouter_vehicule(v)
             Traceback (most recent call last):
                 ...
@@ -154,7 +154,7 @@ class Route:
             vehicule (Vehicule): Le véhicule à retirer de la route.
 
         Examples:
-            >>> from models.vehicule import Vehicule
+            >>> from al_traffic_simulator.models.vehicule import Vehicule
             >>> r = Route("R1", 1000.0, 90.0)
             >>> v = Vehicule("V1")
             >>> r.ajouter_vehicule(v)
@@ -180,7 +180,7 @@ class Route:
             ValueError: Si `delta_t` est négatif.
 
         Examples:
-            >>> from models.vehicule import Vehicule
+            >>> from al_traffic_simulator.models.vehicule import Vehicule
             >>> r = Route("R1", 1000.0, 72.0, capacite=10)
             >>> v = Vehicule("V1", position=0.0, vitesse=72.0)
             >>> r.ajouter_vehicule(v)
@@ -223,7 +223,7 @@ class Route:
         puis réécriture des attributs des objets Vehicule. Résultats identiques
         à la boucle classique. Import tardif pour éviter toute circularité.
         """
-        from core.perf import calculer_deplacements
+        from ..core.perf import calculer_deplacements
 
         vehicules = list(self.vehicules)
         if not vehicules:
@@ -250,7 +250,7 @@ class Route:
             float: Taux d'occupation (ex: 0.5 pour 50%).
 
         Examples:
-            >>> from models.vehicule import Vehicule
+            >>> from al_traffic_simulator.models.vehicule import Vehicule
             >>> r = Route("R1", 1000.0, 50.0, capacite=2)
             >>> r.taux_occupation()
             0.0
@@ -273,7 +273,7 @@ class Route:
             ValueError: Si `seuil` n'est pas compris entre 0.0 et 1.0.
 
         Examples:
-            >>> from models.vehicule import Vehicule
+            >>> from al_traffic_simulator.models.vehicule import Vehicule
             >>> r = Route("R1", 1000.0, 50.0, capacite=10)
             >>> r.est_congestionee()
             False
@@ -299,7 +299,7 @@ class Route:
             float: Vitesse moyenne en km/h, ou 0.0 si aucun véhicule n'est présent.
 
         Examples:
-            >>> from models.vehicule import Vehicule
+            >>> from al_traffic_simulator.models.vehicule import Vehicule
             >>> r = Route("R1", 1000.0, 100.0)
             >>> r.vitesse_moyenne()
             0.0

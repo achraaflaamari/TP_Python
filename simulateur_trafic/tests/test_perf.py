@@ -10,15 +10,15 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from core.perf import (
+from al_traffic_simulator.core.perf import (
     IMPL_ACTIVE,
     calculer_deplacements,
     calculer_deplacements_python,
     HAVE_CYTHON,
     HAVE_NUMBA,
 )
-from models.route import Route
-from models.vehicule import Vehicule
+from al_traffic_simulator.models.route import Route
+from al_traffic_simulator.models.vehicule import Vehicule
 
 
 # ---------------------------------------------------------------------------

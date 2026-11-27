@@ -5,8 +5,8 @@ conformément aux spécifications du TP2.
 """
 
 import pytest
-from models.vehicule import Vehicule
-from models.route import Route
+from al_traffic_simulator.models.vehicule import Vehicule
+from al_traffic_simulator.models.route import Route
 
 
 # ============================================================================

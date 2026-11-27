@@ -13,7 +13,7 @@ from typing import Dict, List, Any
 
 from .route import Route
 from .vehicule import Vehicule
-from exceptions import (
+from ..exceptions import (
     ConfigurationInvalideError,
     ParametreInvalideError,
     RoutePleineError,

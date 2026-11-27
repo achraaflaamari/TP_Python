@@ -11,7 +11,7 @@ import csv
 from pathlib import Path
 from typing import Dict, Any
 
-from core.analyseur import Analyseur
+from ..core.analyseur import Analyseur
 
 
 class Exporteur:

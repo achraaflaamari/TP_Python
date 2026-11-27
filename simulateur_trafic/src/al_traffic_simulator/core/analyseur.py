@@ -9,9 +9,9 @@ from __future__ import annotations
 from typing import Dict, List, Any
 from collections import defaultdict
 
-from models.reseau import ReseauRoutier
-from models.vehicule import Vehicule
-from exceptions import DonneesManquantesError, ParametreInvalideError
+from ..models.reseau import ReseauRoutier
+from ..models.vehicule import Vehicule
+from ..exceptions import DonneesManquantesError, ParametreInvalideError
 
 
 class Analyseur:

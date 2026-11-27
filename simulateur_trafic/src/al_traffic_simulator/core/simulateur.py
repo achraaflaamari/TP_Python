@@ -9,15 +9,25 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Dict
 
-from models.reseau import ReseauRoutier
-from core.analyseur import Analyseur
-from out.affichage import Afficheur
-from out.export import Exporteur
-from exceptions import (
+from ..models.reseau import ReseauRoutier
+from .analyseur import Analyseur
+from ..out.affichage import Afficheur
+from ..out.export import Exporteur
+from ..exceptions import (
     ConfigurationInvalideError,
     DonneesManquantesError,
     ParametreInvalideError,
 )
+
+
+def default_config_path() -> Path:
+    """Retourne le chemin du réseau de démonstration fourni avec le package.
+
+    La configuration est embarquée dans le paquet (``data/config_reseau.json``)
+    afin que ``Simulateur()`` fonctionne après installation, quel que soit le
+    répertoire courant.
+    """
+    return Path(__file__).resolve().parent.parent / "data" / "config_reseau.json"
 
 
 class Simulateur:
@@ -36,17 +46,20 @@ class Simulateur:
         exporteur (Exporteur): Module de sérialisation des sorties.
     """
 
-    def __init__(self, fichier_config: str | Path = "data/config_reseau.json") -> None:
+    def __init__(self, fichier_config: str | Path | None = None) -> None:
         """Initialise le simulateur à partir d'un fichier de configuration.
 
         Args:
-            fichier_config (str | Path): Chemin vers le fichier JSON de topologie du réseau.
-                Par défaut "data/config_reseau.json".
+            fichier_config (str | Path | None): Chemin vers le fichier JSON de
+                topologie du réseau. Si ``None``, le réseau de démonstration
+                embarqué dans le package est utilisé.
 
         Raises:
             FileNotFoundError: Si le fichier de configuration spécifié n'existe pas.
             ConfigurationInvalideError: Si la configuration contient des erreurs.
         """
+        if fichier_config is None:
+            fichier_config = default_config_path()
         self.reseau = ReseauRoutier()
         # TP3 partie 2 : encadrement du chargement de configuration
         try:

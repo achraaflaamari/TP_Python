@@ -25,7 +25,8 @@ import sys
 import time
 from pathlib import Path
 
-DOSSIER = Path(__file__).parent
+DOSSIER = Path(__file__).resolve().parents[1]
+SRC = DOSSIER / "src"
 DOSSIER_RESULTATS = DOSSIER / "resultats"
 FICHIER_CPROFILE = DOSSIER_RESULTATS / "profiling_cprofile.txt"
 FICHIER_BENCH = DOSSIER_RESULTATS / "benchmark_noyau.txt"
@@ -75,7 +76,7 @@ def generer_config_massive(
 def profilage_cprofile() -> None:
     """Exécute une simulation complète sous cProfile et sauvegarde le rapport."""
     # import tardif : le CWD doit être le dossier du package pour les imports intra
-    sys.path.insert(0, str(DOSSIER))
+    sys.path.insert(0, str(SRC))
     os_cwd = str(DOSSIER)
     import os
 
@@ -90,7 +91,7 @@ def profilage_cprofile() -> None:
     with contextlib.redirect_stdout(io.StringIO()), _dans_dossier(os_cwd):
         profil.enable()
         try:
-            from core.simulateur import Simulateur
+            from al_traffic_simulator.core.simulateur import Simulateur
 
             simulateur = Simulateur(fichier_config=chemin_config)
             simulateur.lancer_simulation(n_tours=300, delta_t=10.0)
@@ -144,11 +145,11 @@ class _dans_dossier:
 
 def benchmark_noyau(taille: int = 200_000) -> None:
     """Compare les implémentations du noyau sur un grand pas de simulation."""
-    sys.path.insert(0, str(DOSSIER))
+    sys.path.insert(0, str(SRC))
     with _dans_dossier(str(DOSSIER)):
         import numpy as np
 
-        from core.perf import (
+        from al_traffic_simulator.core.perf import (
             calculer_deplacements,
             calculer_deplacements_python,
             HAVE_CYTHON,
@@ -175,13 +176,13 @@ def benchmark_noyau(taille: int = 200_000) -> None:
             ("python", calculer_deplacements_python),
         ]
         if HAVE_NUMBA:
-            from core.perf import calculer_deplacements_numba as f_numba
+            from al_traffic_simulator.core.perf import calculer_deplacements_numba as f_numba
 
             # 'warmup' : la première compilation JIT n'est pas mesurée
             f_numba(vitesses, positions, longueurs, delta_t, facteur)
             impl_à_tester.append(("numba", f_numba))
         if HAVE_CYTHON:
-            from core.perf_cython import calculer_deplacements_cython as f_cython
+            from al_traffic_simulator.core.perf_cython import calculer_deplacements_cython as f_cython
 
             impl_à_tester.append(("cython", f_cython))
 
@@ -205,7 +206,7 @@ def benchmark_noyau(taille: int = 200_000) -> None:
 
         # benchmark end-to-end de la simulation optimisée vs boucle classique ----
         chemin_config = generer_config_massive(nb_vehicules=800)
-        from core.simulateur import Simulateur
+        from al_traffic_simulator.core.simulateur import Simulateur
 
         for _label in ("boucle classique (seuil<64)",):
             # petite simulation sans backend pour référence
@@ -248,13 +249,13 @@ def principale() -> int:
     DOSSIER_RESULTATS.mkdir(exist_ok=True)
     if "--compile" in sys.argv:
         lancer_build = subprocess.run(
-            [sys.executable, str(DOSSIER / "build_cython.py")],
+            [sys.executable, str(DOSSIER / "scripts" / "build_cython.py")],
             cwd=str(DOSSIER),
         )
         if lancer_build.returncode != 0:
             print("[profilage] Compilation Cython impossible : fallback Numba/Python.")
         try:
-            (DOSSIER / "core").glob("perf_cython*.so")
+            (SRC / "al_traffic_simulator" / "core").glob("perf_cython*.so")
         except OSError:
             pass
     profilage_cprofile()

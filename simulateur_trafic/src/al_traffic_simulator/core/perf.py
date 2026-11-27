@@ -30,7 +30,7 @@ import numpy as np
 def _charger_cython():
     """Tente de charger la version compilée Cython du noyau. None si absente."""
     try:
-        from core.perf_cython import calculer_deplacements_cython  # type: ignore
+        from .perf_cython import calculer_deplacements_cython  # type: ignore
 
         return calculer_deplacements_cython
     except (ImportError, ModuleNotFoundError):

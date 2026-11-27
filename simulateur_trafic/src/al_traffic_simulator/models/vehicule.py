@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Optional, TYPE_CHECKING
 import uuid
 
-from exceptions import PositionInvalideError, VehiculeInvalideError, VitesseInvalideError
+from ..exceptions import PositionInvalideError, VehiculeInvalideError, VitesseInvalideError
 
 if TYPE_CHECKING:
     from .route import Route
@@ -107,7 +107,7 @@ class Vehicule:
             ValueError: Si `delta_t` est négatif.
 
         Examples:
-            >>> from models.route import Route
+            >>> from al_traffic_simulator.models.route import Route
             >>> r = Route(nom="R1", longueur=500.0, limite_vitesse=90.0)
             >>> v = Vehicule(identifiant="V1", position=0.0, vitesse=72.0, route_actuelle=r)
             >>> v.avancer(10.0)  # 72 km/h = 20 m/s -> 200m en 10s
@@ -162,7 +162,7 @@ class Vehicule:
                 L'état antérieur du véhicule est alors restauré.
 
         Examples:
-            >>> from models.route import Route
+            >>> from al_traffic_simulator.models.route import Route
             >>> r1 = Route(nom="R1", longueur=1000.0, limite_vitesse=110.0)
             >>> r2 = Route(nom="R2", longueur=500.0, limite_vitesse=50.0)
             >>> v = Vehicule(identifiant="V1", position=100.0, vitesse=90.0)

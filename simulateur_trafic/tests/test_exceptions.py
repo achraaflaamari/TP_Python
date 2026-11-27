@@ -14,8 +14,8 @@ import json
 
 import pytest
 
-from core.simulateur import Simulateur
-from exceptions import (
+from al_traffic_simulator.core.simulateur import Simulateur
+from al_traffic_simulator.exceptions import (
     ConfigurationInvalideError,
     DonneesManquantesError,
     ErreurSimulateur,
@@ -24,10 +24,10 @@ from exceptions import (
     VehiculeDejaPresentError,
     VitesseInvalideError,
 )
-from core.analyseur import Analyseur
-from models.reseau import ReseauRoutier
-from models.route import Route
-from models.vehicule import Vehicule
+from al_traffic_simulator.core.analyseur import Analyseur
+from al_traffic_simulator.models.reseau import ReseauRoutier
+from al_traffic_simulator.models.route import Route
+from al_traffic_simulator.models.vehicule import Vehicule
 
 
 # ============================================================================

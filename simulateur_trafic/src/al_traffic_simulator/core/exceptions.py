@@ -6,7 +6,7 @@ importent directement ``exceptions`` pour éviter tout import circulaire avec
 ``core/__init__.py`` (qui charge le simulateur).
 """
 
-from exceptions import (  # noqa: F401
+from ..exceptions import (  # noqa: F401
     CapaciteInvalideError,
     ConfigurationInvalideError,
     DonneesManquantesError,

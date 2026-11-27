@@ -9,8 +9,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict, Any
 
-from models.reseau import ReseauRoutier
-from core.analyseur import Analyseur
+from ..models.reseau import ReseauRoutier
+from ..core.analyseur import Analyseur
 
 
 class Afficheur:

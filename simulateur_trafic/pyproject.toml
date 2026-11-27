@@ -1,37 +1,69 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "simulateur-trafic"
-version = "0.2.0"
-description = "Simulateur de trafic routier et analyse de congestion"
+name = "AL-traffic-simulator"
+version = "1.0.0"
+description = "Package Python de simulation de trafic routier"
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Achraf LAMARI" },
+]
+keywords = ["traffic", "simulation", "roads", "congestion", "transport"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Education",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Simulation",
+]
 dependencies = [
-    "matplotlib>=3.5.0",
+    "numpy>=1.24",
+    "matplotlib>=3.5",
 ]
 
 [project.optional-dependencies]
-# Dépendances de développement / tests (TP3)
+# Outils de développement, de test et de publication.
 dev = [
-    "pytest>=7.0.0",
-    "pytest-cov>=4.0.0",
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "build>=1.0",
+    "twine>=5.0",
 ]
-# Dépendances d'optimisation (TP3, partie 3) - optionnelles :
-# le code fonctionne sans elles (fallback pure Python)
+# Backends d'optimisation optionnels (TP3) : le package fonctionne sans eux.
 perf = [
     "numba>=0.59",
     "cython>=3.0",
 ]
 
+[project.scripts]
+al-traffic-simulator = "al_traffic_simulator.__main__:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+al_traffic_simulator = ["data/*.json"]
+
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-v"
 
 [tool.coverage.run]
-source = ["models", "core", "out", "exceptions"]
+source = ["al_traffic_simulator"]
 omit = ["tests/*"]
 
 [tool.coverage.report]
