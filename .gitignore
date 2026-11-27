@@ -26,3 +26,7 @@ _config_profilage.json
 # Rapports générés par profilage.py (regenerables)
 resultats/benchmark_noyau.txt
 resultats/profiling_cprofile.txt
+
+# Documents et archives (non versionnés)
+*.pdf
+*.zip
