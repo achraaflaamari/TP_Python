@@ -1,0 +1,36 @@
+=== Import du package installé ===
+module : /home/achraf/Documents/ING 3/S1/Python/TP/TP1/simulateur_trafic/test_env/lib/python3.15/site-packages/al_traffic_simulator/__init__.py
+version: 1.0.0
+
+=== Exécution de client.py ===
+[Simulateur] ReseauRoutier(2 routes, 4 véhicules)
+
+Véhicules présents avant simulation : 7
+
+=== Simulation : 5 tours × 30.0s ===
+
+-- Tour 5/5 | t=2 min --
+  R1                                  veh= 6  occ=60%  v= 40.3 km/h  [OK]
+  R2                                  veh= 1  occ=10%  v= 46.3 km/h  [OK]
+
+=== RESUME ===
+  Distance totale  : 12.01 km
+  Temps moyen      : 2.5 min
+  Nb véhicules     : 7
+
+  Vitesses moyennes :
+    R1                                  40.1 km/h
+    R2                                  44.7 km/h
+
+  [Export] resultats/resultats.json
+  [Export] resultats/routes.csv
+  [Export] resultats/vehicules.csv
+[Graphiques] sauvegardés dans resultats/
+
+=== Résultat du client ===
+Distance totale : 12.01 km
+Temps moyen     : 2.5 min
+Nb véhicules    : 7
+Vitesses moyennes par route : {'R1': 40.1, 'R2': 44.7}
+
+[OK] Le package installé fonctionne hors du dossier source.

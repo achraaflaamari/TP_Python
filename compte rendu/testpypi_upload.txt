@@ -1,0 +1,21 @@
+Vérification de la publication sur TestPyPI
+=======================================================
+Requête      : GET https://test.pypi.org/pypi/AL-traffic-simulator/json
+HTTP         : 200
+Projet       : AL-traffic-simulator
+Version      : 1.0.0
+Description  : Package Python de simulation de trafic routier
+Auteur       : Achraf LAMARI
+Licence      : MIT
+Python       : >=3.10
+Page         : https://test.pypi.org/project/AL-traffic-simulator/
+
+Fichiers publiés :
+  - al_traffic_simulator-1.0.0-py3-none-any.whl
+      taille   : 30152 octets
+      uploadé  : 2026-11-27 08:23:16 UTC
+      URL      : https://test-files.pythonhosted.org/packages/66/5f/6065a9d0f80ea7596730af63e745bf5dbe707f972cd765311efa5921328f/al_traffic_simulator-1.0.0-py3-none-any.whl
+  - al_traffic_simulator-1.0.0.tar.gz
+      taille   : 39893 octets
+      uploadé  : 2026-11-27 08:23:18 UTC
+      URL      : https://test-files.pythonhosted.org/packages/3b/b8/23312ee550a9a667ef7c804d0761107f726e886a95a366e655f57d4bf721/al_traffic_simulator-1.0.0.tar.gz

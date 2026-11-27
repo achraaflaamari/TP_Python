@@ -1,0 +1,3 @@
+$ python -m twine check dist/*
+Checking dist/al_traffic_simulator-1.0.0-py3-none-any.whl: PASSED
+Checking dist/al_traffic_simulator-1.0.0.tar.gz: PASSED
