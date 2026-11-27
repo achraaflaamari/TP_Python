@@ -20,3 +20,7 @@ venv/
 
 # Demo/profiling outputs (regenerables)
 profilage_*.prof
+
+# Documents et archives (non versionnés)
+*.pdf
+*.zip
